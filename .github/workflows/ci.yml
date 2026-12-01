@@ -46,6 +46,7 @@ jobs:
           whl = glob.glob("dist/*.whl")[0]
           names = zipfile.ZipFile(whl).namelist()
           required = [
+              "interneto_install/data/LICENSE",
               "interneto_install/data/icons.json",
               "interneto_install/data/favorites.json",
               "interneto_install/data/desktop-pkgs.json",

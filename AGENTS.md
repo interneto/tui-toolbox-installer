@@ -58,7 +58,10 @@ website's `public/pkgs/`.
   from whichever binary happens to be first; keep `_distro_preference` and the
   immutable-Fedora/nix-last rules. `runner.refresh_path()` must run after a
   surface so later tabs see freshly installed tools.
-- `python -m pytest -q` must stay green (currently 67 tests).
+- **Two licenses.** Code is MIT; `interneto_install/data/` is PolyForm Strict with extra
+  permissions (`data/LICENSE`, shipped in the wheel). Don't relicense either, and don't copy catalog
+  content into MIT code.
+- `python -m pytest -q` must stay green (currently 73 tests).
 
 ## Closing a session
 

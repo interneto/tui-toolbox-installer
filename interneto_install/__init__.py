@@ -5,4 +5,4 @@ packages just like the web toolbox, and actually runs the install instead of
 asking you to copy/paste a command.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

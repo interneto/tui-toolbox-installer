@@ -4,16 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "interneto-install"
-version = "0.1.0"
+version = "0.1.1"
 description = "Cross-platform TUI that autodetects your OS and installs Interneto toolbox packages."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = { text = "MIT (code); PolyForm-Strict-1.0.0 with extra permissions (interneto_install/data)" }
 authors = [{ name = "David7ce" }]
 keywords = ["tui", "installer", "package-manager", "textual", "interneto"]
 classifiers = [
     "Environment :: Console",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Topic :: System :: Installation/Setup",
@@ -44,4 +43,4 @@ testpaths = ["tests"]
 packages = ["interneto_install"]
 
 [tool.setuptools.package-data]
-interneto_install = ["data/*.json"]
+interneto_install = ["data/*.json", "data/LICENSE"]

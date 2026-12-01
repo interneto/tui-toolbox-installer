@@ -9,7 +9,7 @@
 # Bump $Version with pyproject.toml on every release (a test checks they match).
 
 $ErrorActionPreference = 'Stop'
-$Version = '0.1.0'
+$Version = '0.1.1'
 $Ref = if ($env:INTERNETO_REF) { $env:INTERNETO_REF } else { "v$Version" }
 $Repo = "git+https://github.com/interneto/tui-toolbox-installer@$Ref"
 $UvBin = Join-Path $env:USERPROFILE '.local\bin'

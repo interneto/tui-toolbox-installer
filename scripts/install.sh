@@ -10,7 +10,7 @@
 # Bump VERSION with pyproject.toml on every release (a test checks they match).
 
 set -eu
-VERSION="0.1.0"
+VERSION="0.1.1"
 REF="${INTERNETO_REF:-v$VERSION}"
 REPO="git+https://github.com/interneto/tui-toolbox-installer@$REF"
 

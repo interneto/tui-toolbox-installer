@@ -34,7 +34,7 @@ irm https://raw.githubusercontent.com/interneto/tui-toolbox-installer/main/scrip
 curl -fsSL https://raw.githubusercontent.com/interneto/tui-toolbox-installer/main/scripts/install.sh | sh
 ```
 
-The one-liner installs the **tagged release** named in the script (`v0.1.0` today),
+The one-liner installs the **tagged release** named in the script (`v0.1.1` today),
 not whatever is on `main`. To try another tag, branch or commit, set
 `INTERNETO_REF` first (`INTERNETO_REF=main` in sh, `$env:INTERNETO_REF = 'main'` in
 PowerShell). Releasing means bumping `version` in `pyproject.toml` and the
@@ -180,6 +180,16 @@ Make them your own:
   for the chosen CLI is a `/plugin ...` slash command meant to be pasted into an
   already-running agent session, not run as a shell command. Both show up in the
   confirmation screen's footnote so you know what to do by hand.
+
+## License
+
+- **Code:** [MIT](LICENSE).
+- **Package catalogs** (`interneto_install/data/*.json`): source-available, under
+  [PolyForm Strict 1.0.0 with extra permissions](interneto_install/data/LICENSE). Install and use
+  them for anything, including at work, but do not republish them in another project or sell them.
+  Up to `v0.1.0` they were MIT.
+
+[CONTRIBUTING.md](CONTRIBUTING.md): issues and pull requests are welcome.
 
 ## Screenshot
 

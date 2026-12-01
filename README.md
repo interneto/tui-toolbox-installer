@@ -151,9 +151,8 @@ Make them your own:
   screen says which managers will be used.
 - Linux detection reads `/etc/os-release` (`ID`/`ID_LIKE`), so openSUSE,
   Alpine, Void and NixOS are labelled correctly. On an immutable Fedora
-  (`/run/ostree-booted`) dnf is not used; flatpak is preferred. The catalog
-  has no zypper/apk/xbps package names yet, so those hosts fall back to
-  flatpak/snap.
+  (`/run/ostree-booted`) dnf is not used; flatpak is preferred. A package
+  without a zypper, apk or xbps name falls back to flatpak/snap on those hosts.
 - After a run, the app re-reads the Windows PATH from the registry and adds
   the usual tool directories (uv, cargo, pnpm, brew, VS Code CLI, Nix) so a
   later tab or surface in the same session can find what was just installed.

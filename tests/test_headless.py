@@ -110,6 +110,78 @@ def test_only_missing_filters_installed_packages(tmp_path, monkeypatch, capsys):
     assert "firefox" not in flat.split()
 
 
+def _which(found: dict[str, str]):
+    return lambda command: found.get(command)
+
+
+def test_only_missing_skips_bin_already_on_path(tmp_path, monkeypatch, capsys):
+    # Node from nvm-windows: winget does not list it, but `node` is on PATH.
+    _profile(tmp_path, monkeypatch, {"desktop": ["nodejs", "vlc"]})
+    monkeypatch.setattr(headless.detect, "detect_system", lambda: APT)
+    monkeypatch.setattr(headless, "_desktop_inventory", lambda key: set())
+    monkeypatch.setattr(headless.shutil, "which", _which({"node": "/home/me/.nvm/bin/node"}))
+
+    code = headless.run_headless(
+        _ns(only_missing=True, dry_run=True, json=True, surface=["desktop"])
+    )
+    surface = _json(capsys)["surfaces"][0]
+
+    assert code == headless.EXIT_OK
+    assert surface["already_installed"] == ["nodejs"]
+    assert surface["on_path"] == {"nodejs": "/home/me/.nvm/bin/node"}
+    flat = " ".join(surface["commands"][0])
+    assert "vlc" in flat
+    assert "nodejs" not in flat.split()
+
+
+def test_bin_on_path_counts_even_without_an_inventory(tmp_path, monkeypatch, capsys):
+    _profile(tmp_path, monkeypatch, {"desktop": ["nodejs", "vlc"]})
+    monkeypatch.setattr(headless.detect, "detect_system", lambda: APT)
+    monkeypatch.setattr(headless, "_desktop_inventory", lambda key: None)
+    monkeypatch.setattr(headless.shutil, "which", _which({"node": "/usr/local/bin/node"}))
+
+    headless.run_headless(_ns(only_missing=True, dry_run=True, json=True, surface=["desktop"]))
+    surface = _json(capsys)["surfaces"][0]
+
+    assert surface["already_installed"] == ["nodejs"]
+    assert "except commands already on PATH" in surface["note"]
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\node.exe",  # Store alias
+        "/mnt/c/Program Files/nodejs/node",  # Windows program seen from WSL
+    ],
+)
+def test_bin_matches_that_are_not_real_installs_are_ignored(location, monkeypatch):
+    monkeypatch.setattr(headless.shutil, "which", _which({"node": location}))
+    keep, present = headless._filter_desktop(["nodejs"], ["linux_debian_apt"], {"linux_debian_apt": set()})
+    assert keep == ["nodejs"]
+    assert present == []
+
+
+def test_without_only_missing_bin_is_not_checked(tmp_path, monkeypatch, capsys):
+    _profile(tmp_path, monkeypatch, {"desktop": ["nodejs"]})
+    monkeypatch.setattr(headless.detect, "detect_system", lambda: APT)
+    monkeypatch.setattr(headless.shutil, "which", _which({"node": "/usr/local/bin/node"}))
+
+    headless.run_headless(_ns(dry_run=True, json=True, surface=["desktop"]))
+    surface = _json(capsys)["surfaces"][0]
+
+    assert surface["already_installed"] == []
+    assert "nodejs" in " ".join(surface["commands"][0]).split()
+
+
+def test_desktop_catalog_entries_have_known_fields():
+    # A whole package entry was once nested inside another ("fastfetch" in "starship").
+    allowed = {"name", "category", "subcategory", "bin", "package_manager", "manual_install"}
+    for pkg_id, info in data.desktop_packages().items():
+        assert set(info) <= allowed, (pkg_id, set(info) - allowed)
+        if "bin" in info:
+            assert isinstance(info["bin"], str) and info["bin"], pkg_id
+
+
 def test_mobile_multiple_devices_requires_serial(tmp_path, monkeypatch, capsys):
     _profile(tmp_path, monkeypatch, {"mobile": ["bitwarden"]})
     monkeypatch.setattr(headless.detect, "detect_system", lambda: APT)

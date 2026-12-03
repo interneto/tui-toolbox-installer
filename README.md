@@ -91,7 +91,11 @@ interneto-install --favorites perfil.json --surface desktop --yes --state rebuil
   `dpkg-query`, `pacman -Qq`, `rpm -qa`, `flatpak list`, `snap list`,
   `pkg query`, `code --list-extensions`, `adb shell pm list packages`). Nix
   attributes and language libraries have no reliable inventory, so their
-  favorites are installed as-is.
+  favorites are installed as-is. A desktop package may also declare `bin`, the
+  command it provides; if that command is already on PATH (Node through nvm,
+  a CLI from a `curl | sh` script, FFmpeg bundled with yt-dlp) it counts as
+  installed and the report shows where it was found. Windows Store aliases and,
+  in WSL, Windows programs under `/mnt/<drive>/` do not count.
 - Failures do not stop the batch by default; `--fail-fast` stops at the first
   one. Exit codes: `0` ok, `1` at least one command failed, `2` usage error or
   missing `--yes`/favorites file.

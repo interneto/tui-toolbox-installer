@@ -148,6 +148,9 @@ class SurfaceRun:
     downloads: list[commands.Download] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     already: list[str] = field(default_factory=list)
+    # Subset of ``already`` found as a command on PATH rather than in the
+    # package manager's inventory (Node from nvm, a curl-installed CLI...).
+    on_path: dict[str, str] = field(default_factory=dict)
     resumed: int = 0
     note: str | None = None
     secrets: set[str] = field(default_factory=set)
@@ -284,13 +287,37 @@ def _mobile_inventory(serial: str) -> set[str] | None:
     }
 
 
+def _command_on_path(command: str) -> str | None:
+    """Where ``command`` resolves on PATH, ignoring matches that are not real installs.
+
+    Windows Store aliases under ``WindowsApps`` can be stubs that open the
+    Store, and inside WSL the inherited Windows PATH exposes Windows programs
+    under ``/mnt/<drive>/``; neither means the tool is installed for this system.
+    """
+    found = shutil.which(command)
+    if not found:
+        return None
+    parts = found.lower().replace("\\", "/").split("/")
+    if "windowsapps" in parts:
+        return None
+    if len(parts) > 2 and parts[0] == "" and parts[1] == "mnt" and len(parts[2]) == 1:
+        return None
+    return found
+
+
 def _filter_desktop(
-    ids: list[str], pm_keys: list[str], installed: dict[str, set[str] | None]
+    ids: list[str],
+    pm_keys: list[str],
+    installed: dict[str, set[str] | None],
+    on_path: dict[str, str] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Split favorites into (to install, already present) across managers.
 
     A package whose chosen manager has no readable inventory is kept (better to
-    reinstall than to skip it blindly). Only a positive match marks it present.
+    reinstall than to skip it blindly). Only a positive match marks it present:
+    the manager's inventory, or the package's ``bin`` command already on PATH
+    (recorded in ``on_path``), so a tool installed another way (Node through
+    nvm, a CLI from a ``curl | sh`` script) is not installed a second time.
     """
     packages = data.desktop_packages()
     keep: list[str] = []
@@ -302,6 +329,13 @@ def _filter_desktop(
         known = installed.get(key) if key else None
         if value and known is not None and value in known:
             present.append(pkg_id)
+            continue
+        command = (info or {}).get("bin")
+        location = _command_on_path(command) if isinstance(command, str) and command else None
+        if location:
+            present.append(pkg_id)
+            if on_path is not None:
+                on_path[pkg_id] = location
         else:
             keep.append(pkg_id)
     return keep, present
@@ -340,11 +374,14 @@ def build_surface(surface: str, ids: list[str], opts: Options) -> SurfaceRun:
         if opts.only_missing:
             installed = {key: _desktop_inventory(key) for key in managers}
             if all(value is None for value in installed.values()):
-                run.note = "Could not read the installed-package list; installing all favorites."
-            else:
-                run.selected, run.already = _filter_desktop(
-                    run.selected, managers, installed
+                run.note = (
+                    "Could not read the installed-package list; installing all favorites "
+                    "except commands already on PATH."
                 )
+            # Even without an inventory, a declared command on PATH is a positive match.
+            run.selected, run.already = _filter_desktop(
+                run.selected, managers, installed, run.on_path
+            )
         plan = commands.build_desktop(managers, run.selected)
         run.commands = plan.commands
         run.skipped = plan.non_installable
@@ -475,6 +512,7 @@ def _report_json(
                 "surface": run.surface,
                 "selected": run.selected,
                 "already_installed": run.already,
+                "on_path": run.on_path,
                 "resumed": run.resumed,
                 "skipped": run.skipped,
                 "note": run.note,
@@ -651,6 +689,8 @@ def run_headless(args: Any) -> int:
                 reporter.line(run, f"note: {run.note}")
             if run.already:
                 reporter.line(run, f"already installed: {', '.join(run.already)}")
+            for pkg_id, location in run.on_path.items():
+                reporter.line(run, f"  {pkg_id}: on PATH, not via the package manager ({location})")
             if run.resumed:
                 reporter.line(run, f"resumed (already completed): {run.resumed}")
             if run.skipped:

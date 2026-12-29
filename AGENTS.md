@@ -1,5 +1,7 @@
 # Operating instructions for AI agents working in this repo
 
+Engineering standard: follow [STANDARDS.md](https://github.com/David7ce/AgenticHub/blob/main/STANDARDS.md); the rules in this file add to it.
+
 `interneto-install` is a cross-platform Textual TUI that installs desktop apps,
 libraries, editor/browser extensions, Android apps and AI-agent plugins. The
 package data is the JSON in `interneto_install/data/`, mirrored from the
